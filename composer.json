@@ -1,0 +1,16 @@
+{
+    "name": "numaxlab/dilve-client",
+    "description": "Cliente PHP para la API de Dilve.",
+    "type": "library",
+    "require": {
+        "php": ">=8.1",
+        "ext-libxml": "*",
+        "ext-simplexml": "*",
+        "symfony/http-client": "^7.3"
+    },
+    "autoload": {
+        "psr-4": {
+            "NumaxLab\\Dilve\\": "src/"
+        }
+    }
+}
