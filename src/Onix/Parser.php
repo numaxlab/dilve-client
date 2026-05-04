@@ -14,27 +14,30 @@ class Parser
     {
         libxml_use_internal_errors(true);
 
-        $this->xml = simplexml_load_string($xmlString);
+        $result = simplexml_load_string($xmlString);
 
-        if ($this->xml === false) {
-            throw new RuntimeException("Could not parse ONIX XML: " . implode(", ", libxml_get_errors()));
+        if ($result === false) {
+            $errors = array_map(fn(\LibXMLError $e) => trim($e->message), libxml_get_errors());
+            libxml_clear_errors();
+            throw new RuntimeException("Could not parse ONIX XML: " . implode(", ", $errors));
         }
+
+        $this->xml = $result;
     }
 
-    public function parse()
+    public function parse(): Product|array|null
     {
-        if (is_array($this->xml->ONIXMessage->Product)) {
-            $products = [];
+        // xpath returns an array (possibly empty) — more reliable than property access for missing nodes
+        $productNodes = $this->xml->xpath('//ONIXMessage/Product');
 
-            foreach ($this->xml->ONIXMessage->Product as $productXml) {
-                $products[] = Product::fromXml($productXml);
-            }
-
-            return $products;
-        } elseif ($this->xml->ONIXMessage->Product instanceof \SimpleXMLElement) {
-            return Product::fromXml($this->xml->ONIXMessage->Product);
+        if (empty($productNodes)) {
+            return null;
         }
 
-        return null;
+        if (count($productNodes) === 1) {
+            return Product::fromXml($productNodes[0]);
+        }
+
+        return array_map(fn(SimpleXMLElement $node) => Product::fromXml($node), $productNodes);
     }
 }
